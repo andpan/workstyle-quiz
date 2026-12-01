@@ -157,7 +157,7 @@ async function loadTestCount(element) {
     if (!response.ok) return;
     const {count} = await response.json();
     if (!element.isConnected || !Number.isSafeInteger(count) || count < 0) return;
-    element.textContent = "已完成 " + count.toLocaleString("zh-CN") + " 次测试";
+    element.textContent = "已有" + count.toLocaleString("zh-CN") + "人进行测试";
     element.hidden = false;
   } catch {
     // The counter is optional when the service cannot be reached.
