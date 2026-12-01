@@ -67,15 +67,76 @@ const questionPool = [
     "一项老用户能立刻感受到的体验改进。",
     "一个新场景的试用版，以及几次真实用户的使用反馈。",
     "一个接在现有流程里的新能力，有小流量数据能看出效果。",
-    "一个能独立上线的小功能，先为一群需求明确的用户解决问题。"]]
+    "一个能独立上线的小功能，先为一群需求明确的用户解决问题。"]],
+  ["大促优惠","大促前还有两天，你发现购物车里有一批商品经常因为优惠规则算不清而被放弃。你会先做什么？",[
+    "查出影响订单最多的一条优惠规则，先把提示和计算逻辑改清楚。",
+    "做一个原型，让用户说出怎么买最划算的目标，再帮他组合商品和优惠。",
+    "保留现有结算流程，在购物车里小范围试用优惠解释功能，观察是否影响下单。",
+    "找一个商品类目，做张能直接看懂的优惠对照表，先看看有没有人用。"]],
+  ["搜索体验","搜索数据显示，用户搜得到结果，却经常要换两三个关键词才能找到想要的东西。你会怎么改？",[
+    "从改词最频繁的搜索词入手，修正同义词和结果排序。",
+    "试做一种能理解整句话的搜索方式，让用户用自己的话描述需求。",
+    "给现有搜索加一层查询改写，仅在原结果质量较差时试用，比较效果。",
+    "选一个问题最集中的类目，先补一页人工整理的搜索指引。"]],
+  ["创作者发布","一批创作者在开通账号后迟迟没发第一条内容。你最想先试哪种办法？",[
+    "找出开通到发布之间最容易放弃的一步，把流程简化。",
+    "做一个从选题到成稿的对话工具，邀请创作者用真实素材试一次。",
+    "在原有发布器里试加草稿辅助，观察它能否帮人从草稿走到发布。",
+    "为其中一个垂直领域做一套可直接套用的选题和模板。"]],
+  ["云服务成本","云服务账单这个月突然涨了不少。你拿到一周时间，准备先做什么？",[
+    "先定位最贵的几项资源，逐项核对使用量、配置和业务需求。",
+    "做一个成本助手原型，试试能不能回答「这周是谁把账单拉高了」。",
+    "把成本异常检测接进现有监控，先在一个服务上跑一周。",
+    "先清点自己负责的测试环境，把闲置资源回收，并记录实际节省的金额。"]],
+  ["海外本地化","海外用户增长了，但本地化预算只够先做好一件事。你会选哪件？",[
+    "优先修复注册、支付和报错提示里最影响转化的翻译。",
+    "做个原型，测试能否按用户所在地自动调整产品解释、例子和表达方式。",
+    "在现有翻译流程里加机器翻译草稿，由本地同事审核后再上线。",
+    "找一个需求明确的地区，先做一页当地用户看得懂的使用指南。"]],
+  ["运营周报","运营每周要花半天汇总数据，周报里又经常有人追问数字怎么来的。你会先做什么？",[
+    "统一关键指标的统计口径和数据来源，先把大家最常争论的数字对齐。",
+    "做一个可以直接追问数据变化原因的分析原型，让团队用真实问题试用。",
+    "在现有看板里加周报草稿和数据链接，让运营确认后发布。",
+    "先把自己这条业务线最耗时的那张表自动生成，试用两周。"]],
+  ["合作方接入","一家合作方想接入你们的产品，下周就要看效果，但对方的系统和你们差异很大。你会准备什么？",[
+    "用现有接口和标准样例做演示，尽早确认双方长期维护得起的接入方式。",
+    "做个能根据对方资料自动生成接入方案的原型，拿给对方工程师试用。",
+    "在现有接口上加一层临时适配，先接通一个真实场景，再检查是否值得复用。",
+    "做一个只解决对方最紧急需求的轻量工具，先跑通一次。"]],
+  ["新人入职","新同事经常在群里问同样的问题，答案散落在几个文档和历史消息里。你会如何处理？",[
+    "把高频问题合并到统一入口，为每块内容指定维护人。",
+    "做一个能根据岗位给出入职路线、还能回答追问的原型。",
+    "在现有知识库里试加问答搜索，每条回答都带原文出处。",
+    "先为自己的小组做一张入职首周清单，当周就用起来。"]],
+  ["应用评价","应用商店的评价突然变差，但反馈集中在几个不同版本。你会把第一天花在哪？",[
+    "按版本和设备拆开看，找出影响用户最多的问题并安排修复。",
+    "做个原型，让团队可以直接追问「哪些投诉在这个版本才开始出现」。",
+    "给现有版本监控加上评论聚类和告警，先验证能不能更早发现问题。",
+    "先盯住一个反馈最集中的设备型号，联系用户复现并确认可行的解决办法。"]],
+  ["客户需求","一家小客户愿意付费，但要求的功能暂时不在团队路线图上。你会怎么回应？",[
+    "先判断这项需求能不能通过现有功能解决，再决定要不要调整优先级。",
+    "约对方把实际流程走一遍，看看背后是不是一个值得开产品线的新需求。",
+    "在现有产品里加一个可关闭的试点入口，限定交付范围和观察周期。",
+    "用现有能力拼出一个范围明确的小方案，试着拿到第一笔订单。"]],
+  ["会员续费","年度会员续费率下滑，团队发现不少人买了会员，却只用过一个权益。你最想验证什么？",[
+    "从使用最多的权益入手，确认老用户是不是因为体验变差而放弃续费。",
+    "做一个按用户目标提供服务的会员方案原型，看看用户愿不愿意为这种体验续费。",
+    "在现有会员页试加使用提醒和相关权益推荐，观察能否提升使用率。",
+    "挑一群只用某项权益的人，看看他们是否愿意为一个更简单的小套餐付费。"]],
+  ["团队交付","公司给每个小组留出一个月，要求交付一项能被其他团队实际使用的成果。你会做什么？",[
+    "把已经反复验证过的一套流程整理成标准工具，解决其他团队也在踩的坑。",
+    "做一个用新技术解决跨团队难题的原型，请两个团队带真实需求来试。",
+    "把一项已验证的新能力接入公司现有工具，选两个团队做试点。",
+    "找一个经常来找你帮忙的团队，给他们交付一个边界清楚的小工具。"]]
 ];
 
 const keys = Object.keys(types);
 const weights = {land:[1,-1],navy:[-1,1],marine:[1,1],island:[-1,-1]};
 const app = document.querySelector("#app");
 const roundSize = 10;
+const rememberedRounds = 2;
 const roundStorageKey = "workstyle-quiz.previous-round";
-let previousIds = [];
+let recentRounds = [];
 let questions = [];
 let page = 0;
 let answers = [];
@@ -86,10 +147,15 @@ function showHome() {
   document.querySelector("#start").onclick = start;
 }
 
-function readPreviousIds() {
+function readRecentRounds() {
   try {
     const saved = JSON.parse(localStorage.getItem(roundStorageKey));
-    return Array.isArray(saved) ? saved.filter(id => Number.isInteger(id) && id >= 0 && id < questionPool.length) : null;
+    if (!Array.isArray(saved) || saved.length === 0) return null;
+    // Earlier versions stored a flat list for one round.
+    const rounds = Array.isArray(saved[0]) ? saved : [saved];
+    return rounds.filter(Array.isArray).slice(0, rememberedRounds).map(ids =>
+      ids.filter(id => Number.isInteger(id) && id >= 0 && id < questionPool.length)
+    );
   } catch {
     return null;
   }
@@ -104,14 +170,15 @@ function shuffle(items) {
 }
 
 function drawQuestions() {
-  const previous = new Set(readPreviousIds() ?? previousIds);
+  const history = readRecentRounds() ?? recentRounds;
+  const previous = new Set(history.flat());
   const ids = shuffle(questionPool.map((_, id) => id));
   const fresh = ids.filter(id => !previous.has(id));
   const repeat = ids.filter(id => previous.has(id));
   const nextIds = shuffle([...fresh, ...repeat].slice(0, roundSize));
-  previousIds = nextIds;
+  recentRounds = [nextIds, ...history].slice(0, rememberedRounds);
   try {
-    localStorage.setItem(roundStorageKey, JSON.stringify(nextIds));
+    localStorage.setItem(roundStorageKey, JSON.stringify(recentRounds));
   } catch {
     // The current tab keeps its history when browser storage is unavailable.
   }
