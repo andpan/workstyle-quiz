@@ -143,7 +143,9 @@ let answers = [];
 let posterUrl = "";
 let roundId;
 const hasCounter = location.protocol === "https:" || location.protocol === "http:";
-const counterEndpoint = "./api/test-count";
+const counterEndpoint = location.origin === "https://ballade0d.github.io"
+  ? "https://workstyle-quiz-pxca.vercel.app/api/test-count"
+  : "./api/test-count";
 
 function showHome() {
   app.innerHTML = '<section class="frame hero"><div class="hero-copy"><h1 aria-label="你是陆军还是海军？">你是<span class="row" aria-hidden="true"><span class="tile">陆军</span><span class="or">还是</span><span class="tile sea">海军</span><span aria-hidden="true">？</span></span></h1><p class="intro">按你平时的做法答题，测出你的职场兵种。</p><button id="start" class="button start">开始测试</button><small class="meta">10 道情境题 · 约 2 分钟<span id="test-count" hidden></span></small></div><div class="photo"><img src="hero.jpg" alt="戴水手帽和迷彩帽的两只毛绒企鹅在码头打闹"></div></section>';

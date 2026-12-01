@@ -19,9 +19,15 @@ function initialize(sql) {
 
 export default async function handler(request, response) {
   response.setHeader("Cache-Control", "no-store");
+  response.setHeader("Access-Control-Allow-Origin", "https://ballade0d.github.io");
 
+  if (request.method === "OPTIONS") {
+    response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    return response.status(204).end();
+  }
   if (request.method !== "GET" && request.method !== "POST") {
-    response.setHeader("Allow", "GET, POST");
+    response.setHeader("Allow", "GET, POST, OPTIONS");
     return response.status(405).end();
   }
 
