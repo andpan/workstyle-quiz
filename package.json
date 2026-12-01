@@ -1,7 +1,0 @@
-{
-  "name": "workstyle-quiz",
-  "private": true,
-  "dependencies": {
-    "@neondatabase/serverless": "1.2.2"
-  }
-}

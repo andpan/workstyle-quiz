@@ -141,48 +141,10 @@ let questions = [];
 let page = 0;
 let answers = [];
 let posterUrl = "";
-let roundId;
-const hasCounter = location.protocol === "https:" || location.protocol === "http:";
-const counterEndpoint = location.origin === "https://ballade0d.github.io"
-  ? "https://workstyle-quiz-pxca.vercel.app/api/test-count"
-  : "./api/test-count";
 
 function showHome() {
-  app.innerHTML = '<section class="frame hero"><div class="hero-copy"><h1 aria-label="你是陆军还是海军？">你是<span class="row" aria-hidden="true"><span class="tile">陆军</span><span class="or">还是</span><span class="tile sea">海军</span><span aria-hidden="true">？</span></span></h1><p class="intro">按你平时的做法答题，测出你的职场兵种。</p><button id="start" class="button start">开始测试</button><small class="meta">10 道情境题 · 约 2 分钟<span id="test-count" hidden></span></small></div><div class="photo"><img src="hero.jpg" alt="戴水手帽和迷彩帽的两只毛绒企鹅在码头打闹"></div></section>';
+  app.innerHTML = '<section class="frame hero"><div class="hero-copy"><h1 aria-label="你是陆军还是海军？">你是<span class="row" aria-hidden="true"><span class="tile">陆军</span><span class="or">还是</span><span class="tile sea">海军</span><span aria-hidden="true">？</span></span></h1><p class="intro">按你平时的做法答题，测出你的职场兵种。</p><button id="start" class="button start">开始测试</button><small class="meta">10 道情境题 · 约 2 分钟</small></div><div class="photo"><img src="hero.jpg" alt="戴水手帽和迷彩帽的两只毛绒企鹅在码头打闹"></div></section>';
   document.querySelector("#start").onclick = start;
-  if (hasCounter) loadTestCount(document.querySelector("#test-count"));
-}
-
-async function loadTestCount(element) {
-  try {
-    const response = await fetch(counterEndpoint);
-    if (!response.ok) return;
-    const {count} = await response.json();
-    if (!element.isConnected || !Number.isSafeInteger(count) || count < 0) return;
-    element.textContent = "已有" + count.toLocaleString("zh-CN") + "人进行测试";
-    element.hidden = false;
-  } catch {
-    // The counter is optional when the service cannot be reached.
-  }
-}
-
-async function recordCompletion(id) {
-  if (!id) return;
-
-  for (const delay of [0, 1000, 3000]) {
-    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-    try {
-      const response = await fetch(counterEndpoint, {
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({roundId:id}),
-        keepalive:true
-      });
-      if (response.ok || response.status < 500) return;
-    } catch {
-      // Retry with the same ID so a lost response cannot double-count.
-    }
-  }
 }
 
 function readRecentRounds() {
@@ -229,7 +191,6 @@ function start() {
   questions = drawQuestions();
   page = 0;
   answers = [];
-  roundId = hasCounter ? globalThis.crypto?.randomUUID?.() : undefined;
   showQuestion();
 }
 
@@ -284,7 +245,6 @@ function score(picks) {
 
 const labels = ["深耕存量","探索新业务"];
 function showResult() {
-  void recordCompletion(roundId);
   const {key,values} = score(answers);
   const type = types[key];
   const metrics = labels.map((label, index) => '<div class="meter"><span>'+label+'</span><div class="bar" aria-hidden="true"><i style="width:'+values[index]+'%"></i></div><span>'+values[index]+'%</span></div>').join("");
