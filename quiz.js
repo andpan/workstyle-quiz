@@ -7,7 +7,7 @@ const types = {
   island: {name:"海岛奇兵", tint:"#ffba8b", tags:["小团队","低资源高机动"], line:"预算是一张白纸，白纸也能写代码", detail:"你习惯带着有限资源找生路。主航线很热闹，你的小岛也能养出一群忠实用户。", alt:"戴旧帽子的毛绒企鹅坐在有棕榈树的小岛上"}
 };
 
-const questions = [
+const questionPool = [
   ["业务选择","新季度只够人手做一个项目，你最想接哪个？",[
     "优化主产品的付费漏斗，把卡住的转化做上去。","做一个从交互到流程都围绕 AI 设计的新产品。","给主产品接个 AI 助手，留一组用户验证效果。","翻翻冷门需求，找个两个人就能上线的小工具。"]],
   ["团队气质","选一条你最愿意发到部门群的周报。",[
@@ -27,12 +27,56 @@ const questions = [
   ["港口来信","群里问谁愿意去新业务帮忙，你会怎么回？",[
     "我现在手上的核心项目到关键节点了，先把它交付。","算我一个，先告诉我第一个要验证的假设。","我能拿现在的入口和数据，带着一个试点一起过去。","我可以接一块边界清楚的小需求，独立交付。"]],
   ["下一站","如果能给半年后的自己留一句话，你会写什么？",[
-    "希望主业务越来越稳，周末越来越安静。","希望我们找到一个值得押注的新需求。","希望又有一个试点长成了真正的业务。","希望小项目能自己赚钱，还留得出时间做新东西。"]]
+    "希望主业务越来越稳，周末越来越安静。","希望我们找到一个值得押注的新需求。","希望又有一个试点长成了真正的业务。","希望小项目能自己赚钱，还留得出时间做新东西。"]],
+  ["新手引导","新用户经常注册完就走，团队只有一周能处理。你会先做什么？",[
+    "找出注册后流失最集中的一步，先拆掉那个障碍。",
+    "做一个对话式引导原型，看看用户能不能直接用一句话说清自己要做什么。",
+    "保留现有引导，在卡住最多的那一步试加 AI 提示，比较完成率。",
+    "先挑一类需求明确的新用户，给他们做一份能直接上手的模板。"]],
+  ["客服流程","现在的客服系统每周收到很多重复问题。你最想先试哪种改法？",[
+    "把高频问题对应的产品提示和帮助文档改清楚，减少重复咨询。",
+    "做一个能查知识库、追问细节的自助助手，找用户试试能否独立解决问题。",
+    "在现有客服后台加回复草稿，让客服确认后再发，观察能省多少时间。",
+    "单独做一个小工具，先帮值班同事整理每周最常见的问题。"]],
+  ["用户访谈","用户访谈里，三个人提到同一个新需求，但使用场景各不相同。你会怎么推进？",[
+    "先查工单和使用数据，确认这是主产品用户普遍遇到的问题，还是少数个案。",
+    "请他们各带一份真实材料来，做个原型，当场看他们怎么用。",
+    "挑一个和现有流程最接近的场景，在原入口里加试用开关，收集真实使用数据。",
+    "找出其中最具体、最容易交付的一种场景，先做给那批用户用。"]],
+  ["功能复用","一项新功能上线两周，点击很多，但用户用过一次后很少再回来。你会先做什么？",[
+    "拆一下首次使用流程，看用户在哪一步放弃，优先修最常见的卡点。",
+    "找几位流失用户，拿两种不同的交互原型验证这项功能还能怎么做。",
+    "把新功能放进用户原本就会经过的流程里，小范围比较复用率。",
+    "找到少数反复使用的人，看看能否围绕他们的需求做深。"]],
+  ["需求协作","设计、研发和运营各有一套需求记录，同一件事经常要同步三遍。你会怎么解决？",[
+    "和三方约定一处为准，把状态、负责人和更新时间写清楚。",
+    "做个能读会议纪要和群聊记录的原型，试试看它能不能直接生成待办。",
+    "在现有需求系统里自动汇总跨团队更新，让各方确认后再同步。",
+    "先给自己小组做一份共用清单，把每周最容易漏掉的更新管起来。"]],
+  ["工具试用","公司新开放了一套 AI 能力，你有半天可以自由试用。你最想拿它做什么？",[
+    "拿一批现有案例跑个对照，看看准确率、耗时和成本。",
+    "做一个之前很难实现的交互原型，比如让用户通过多轮对话直接完成配置。",
+    "接进现有工具的测试环境，从一段低风险的人工流程开始试。",
+    "用它解决一个每周都要重复的小麻烦，比如把零散反馈整理成可筛选的清单。"]],
+  ["评审准备","距离评审还有五天，你手头有两份想法，但只来得及把一份做具体。你更愿意怎么用这五天？",[
+    "把现有业务的问题量化，给出一个能明确验收的改进方案。",
+    "做一个可以实际操作的新产品原型，带着用户反馈去评审。",
+    "接通新能力和现有产品的一小段流程，演示接入效果和回退方式。",
+    "选一个范围足够小的需求，五天内交给一批真实用户试用。"]],
+  ["接手产品","你刚加入一个团队，接手的产品既有一批老用户，也有一些还没验证的新想法。你第一个月想交付什么？",[
+    "一项老用户能立刻感受到的体验改进。",
+    "一个新场景的试用版，以及几次真实用户的使用反馈。",
+    "一个接在现有流程里的新能力，有小流量数据能看出效果。",
+    "一个能独立上线的小功能，先为一群需求明确的用户解决问题。"]]
 ];
 
 const keys = Object.keys(types);
 const weights = {land:[1,-1],navy:[-1,1],marine:[1,1],island:[-1,-1]};
 const app = document.querySelector("#app");
+const roundSize = 10;
+const roundStorageKey = "workstyle-quiz.previous-round";
+let previousIds = [];
+let questions = [];
 let page = 0;
 let answers = [];
 let posterUrl = "";
@@ -42,9 +86,42 @@ function showHome() {
   document.querySelector("#start").onclick = start;
 }
 
+function readPreviousIds() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(roundStorageKey));
+    return Array.isArray(saved) ? saved.filter(id => Number.isInteger(id) && id >= 0 && id < questionPool.length) : null;
+  } catch {
+    return null;
+  }
+}
+
+function shuffle(items) {
+  for (let index = items.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [items[index], items[other]] = [items[other], items[index]];
+  }
+  return items;
+}
+
+function drawQuestions() {
+  const previous = new Set(readPreviousIds() ?? previousIds);
+  const ids = shuffle(questionPool.map((_, id) => id));
+  const fresh = ids.filter(id => !previous.has(id));
+  const repeat = ids.filter(id => previous.has(id));
+  const nextIds = shuffle([...fresh, ...repeat].slice(0, roundSize));
+  previousIds = nextIds;
+  try {
+    localStorage.setItem(roundStorageKey, JSON.stringify(nextIds));
+  } catch {
+    // The current tab keeps its history when browser storage is unavailable.
+  }
+  return nextIds.map(id => questionPool[id]);
+}
+
 function start() {
   if (posterUrl) URL.revokeObjectURL(posterUrl);
   posterUrl = "";
+  questions = drawQuestions();
   page = 0;
   answers = [];
   showQuestion();
@@ -93,7 +170,7 @@ function showQuestion() {
 function score(picks) {
   const sums = [0,0];
   picks.forEach(key => weights[key].forEach((point,axis) => sums[axis] += point));
-  // On an exact split, use the final stated preference about the next six months.
+  // On an exact split, use the answer to the last question.
   const high = sums.map((sum, axis) => (sum || weights[picks.at(-1)][axis]) > 0);
   const key = high[0] ? (high[1] ? "marine" : "land") : (high[1] ? "navy" : "island");
   return {key, values:sums.map(sum => Math.round(50 + 50*sum/picks.length))};
