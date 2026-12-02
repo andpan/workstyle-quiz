@@ -271,8 +271,19 @@ let questions = [];
 let page = 0;
 let answers = [];
 let posterUrl = "";
+let posterData = null;
+let posterTask = null;
+
+function clearPosterState() {
+  if (posterUrl) URL.revokeObjectURL(posterUrl);
+  posterUrl = "";
+  posterData = null;
+  posterTask = null;
+  closePosterModal();
+}
 
 function showHome() {
+  clearPosterState();
   app.innerHTML = '<section class="frame hero"><div class="hero-copy"><h1 aria-label="你是陆军还是海军？">你是<span class="row" aria-hidden="true"><span class="tile">陆军</span><span class="or">还是</span><span class="tile sea">海军</span><span aria-hidden="true">？</span></span></h1><p class="intro">按你平时的做法答题，测出你的职场兵种。</p><button id="start" class="button start">开始测试</button><small class="meta">10 道情境题 · 约 2 分钟</small></div><div class="photo"><img src="hero.jpg" alt="戴水手帽和迷彩帽的两只毛绒企鹅在码头打闹"></div></section>';
   document.querySelector("#start").onclick = start;
 }
@@ -316,8 +327,7 @@ function drawQuestions() {
 }
 
 function start() {
-  if (posterUrl) URL.revokeObjectURL(posterUrl);
-  posterUrl = "";
+  clearPosterState();
   questions = drawQuestions();
   page = 0;
   answers = [];
@@ -374,71 +384,535 @@ function score(picks) {
 }
 
 const labels = ["深耕存量","探索新业务"];
+const fontStack = '"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+
+function isInAppWebView() {
+  return /MicroMessenger|wxwork|QQ\/|DingTalk|AlipayClient|Weibo|Lark|Feishu|ByteLocale|Toutiao/i.test(navigator.userAgent);
+}
+
+function isMobileDevice() {
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth <= 900);
+}
+
+function closePosterModal() {
+  const existing = document.querySelector("#poster-modal");
+  if (!existing) return;
+  document.removeEventListener("keydown", onModalKeydown);
+  existing.remove();
+}
+
+function onModalKeydown(event) {
+  if (event.key === "Escape") {
+    closePosterModal();
+    document.querySelector("#download")?.focus();
+  }
+}
+
+function triggerFileDownload(poster) {
+  const link = document.createElement("a");
+  link.href = poster.objectUrl || poster.dataUrl;
+  link.download = poster.fileName;
+  link.rel = "noopener";
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  setTimeout(() => link.remove(), 120);
+}
+
+function openPosterModal(poster, tipText) {
+  closePosterModal();
+  const modal = document.createElement("div");
+  modal.id = "poster-modal";
+  modal.className = "poster-modal";
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-label", "结果图片预览");
+  modal.innerHTML = '<div class="poster-dialog"><div class="poster-head"><h3 class="poster-title">保存你的职场兵种卡</h3><button type="button" class="poster-close" id="poster-close">关闭</button></div><div class="poster-stage"><img src="'+poster.dataUrl+'" alt="'+poster.fileName+'"></div><p class="poster-tip">'+tipText+'</p><div class="poster-foot"><button type="button" class="button" id="poster-save-direct">下载图片</button><button type="button" class="button secondary" id="poster-done">返回</button></div></div>';
+  document.body.appendChild(modal);
+  const close = () => {
+    closePosterModal();
+    document.querySelector("#download")?.focus();
+  };
+  modal.onclick = event => { if (event.target === modal) close(); };
+  modal.querySelector("#poster-close").onclick = close;
+  modal.querySelector("#poster-done").onclick = close;
+  modal.querySelector("#poster-save-direct").onclick = () => triggerFileDownload(poster);
+  document.addEventListener("keydown", onModalKeydown);
+  modal.querySelector("#poster-close").focus();
+}
+
 function showResult() {
+  clearPosterState();
   const {key,values} = score(answers);
   const type = types[key];
+  const fileName = "职场兵种鉴定-"+type.name+".jpg";
   const metrics = labels.map((label, index) => '<div class="meter"><span>'+label+'</span><div class="bar" aria-hidden="true"><i style="width:'+values[index]+'%"></i></div><span>'+values[index]+'%</span></div>').join("");
   const bubble = type.bubble ? '<div class="bubble">'+type.bubble.join("<br>")+'</div>' : "";
-  app.innerHTML = '<article class="frame result" style="--tint:'+type.tint+'"><div class="resulthead"><p class="kicker">你的职场兵种</p><h2 tabindex="-1">'+type.name+'</h2><div class="tags">'+type.tags.map(tag => '<span class="tag">'+tag+'</span>').join("")+'</div></div><div class="art"><img id="result-art" src="'+key+'.jpg" alt="'+type.alt+'">'+bubble+'</div><div class="resultbody"><h3>'+type.line+'</h3><p>'+type.detail+'</p><div class="meters">'+metrics+'</div></div></article><div class="result-actions"><a class="button" id="download" aria-disabled="true" download="职场兵种鉴定-'+type.name+'.png">正在生成图片…</a><button class="button secondary" id="restart">重新测试</button></div><p class="status" id="status" role="status"></p>';
+  app.innerHTML = '<article class="frame result" style="--tint:'+type.tint+'"><div class="resulthead"><p class="kicker">你的职场兵种</p><h2 tabindex="-1">'+type.name+'</h2><div class="tags">'+type.tags.map(tag => '<span class="tag">'+tag+'</span>').join("")+'</div></div><div class="art"><img id="result-art" src="'+key+'.jpg" alt="'+type.alt+'">'+bubble+'</div><div class="resultbody"><h3>'+type.line+'</h3><p>'+type.detail+'</p><div class="meters">'+metrics+'</div></div></article><div class="result-actions"><button type="button" class="button" id="download">保存结果图片</button><button type="button" class="button secondary" id="restart">重新测试</button></div><p class="status" id="status" role="status"></p>';
   document.querySelector("#restart").onclick = start;
   const download = document.querySelector("#download");
   const image = document.querySelector("#result-art");
   const status = document.querySelector("#status");
-  makePoster(type, values, image).then(blob => {
-    if (!download.isConnected) return;
-    posterUrl = URL.createObjectURL(blob);
-    download.href = posterUrl;
-    download.removeAttribute("aria-disabled");
-    download.textContent = "保存结果图片";
-    download.onclick = () => {status.textContent = "图片已生成，可在浏览器的下载记录里找到。";};
-  }).catch(() => {
-    if (!download.isConnected) return;
-    download.textContent = "保存失败";
-    status.textContent = "结果图片未能生成。可重新加载页面后再试。";
-  });
+
+  const ensurePoster = () => {
+    if (posterData) return Promise.resolve(posterData);
+    if (posterTask) return posterTask;
+    posterTask = makePoster(type, values, image, key+".jpg", fileName).then(result => {
+      posterTask = null;
+      if (!download.isConnected) {
+        if (result.objectUrl) URL.revokeObjectURL(result.objectUrl);
+        return null;
+      }
+      posterUrl = result.objectUrl;
+      posterData = result;
+      return result;
+    }).catch(error => {
+      posterTask = null;
+      throw error;
+    });
+    return posterTask;
+  };
+
+  // Pre-warm poster generation in the background without blocking or locking the button.
+  ensurePoster().catch(() => {});
+
+  const setDesktopStatus = poster => {
+    status.innerHTML = '图片已开始保存，可在浏览器下载记录中查看。<button type="button" class="status-link" id="open-preview">预览图片（右键另存为）</button>';
+    status.querySelector("#open-preview").onclick = () => openPosterModal(poster, "右键点击上方图片选择「图片另存为」，或点击下方按钮下载。");
+  };
+
+  download.onclick = async () => {
+    download.disabled = true;
+    download.textContent = "正在生成图片…";
+    status.textContent = "";
+    try {
+      const poster = await ensurePoster();
+      if (!poster || !download.isConnected) return;
+      if (isInAppWebView()) {
+        openPosterModal(poster, "长按上方图片即可保存到手机相册");
+        status.textContent = "已打开图片预览，长按图片即可保存到相册。";
+      } else if (isMobileDevice()) {
+        let shared = false;
+        if (typeof File === "function" && navigator.canShare && navigator.share && poster.blob) {
+          try {
+            const file = new File([poster.blob], poster.fileName, {type:poster.mimeType || "image/jpeg"});
+            if (navigator.canShare({files:[file]})) {
+              await navigator.share({files:[file], title:"职场兵种鉴定 - "+type.name});
+              shared = true;
+              status.textContent = "已调用系统保存/分享面板。";
+            }
+          } catch (shareError) {
+            if (shareError && shareError.name === "AbortError") shared = true;
+          }
+        }
+        if (!shared) {
+          openPosterModal(poster, "长按上方图片保存到相册，或点击下方「下载图片」");
+          status.textContent = "已打开图片预览，长按图片即可保存到相册。";
+        }
+      } else {
+        triggerFileDownload(poster);
+        setDesktopStatus(poster);
+      }
+    } catch (error) {
+      if (!download.isConnected) return;
+      const isFileProtocol = location.protocol === "file:";
+      const isTainted = error && (error.name === "SecurityError" || /tainted|security/i.test(String(error.message)));
+      status.textContent = isFileProtocol && isTainted
+        ? "当前为本地 file:// 直接打开，受浏览器安全策略限制无法导出画布；请通过本地 HTTP 服务或线上页面访问。"
+        : "图片生成失败，请再次点击「保存结果图片」重试。";
+    } finally {
+      if (download.isConnected) {
+        download.disabled = false;
+        download.textContent = "保存结果图片";
+      }
+    }
+  };
   moveToHeading();
 }
 
-async function makePoster(type, values, image) {
-  await image.decode();
-  const canvas = document.createElement("canvas");
-  canvas.width = 1000;
-  canvas.height = 1410;
-  const ctx = canvas.getContext("2d");
+function waitForImage(img) {
+  if (img.complete && img.naturalWidth > 0) {
+    return typeof img.decode === "function" ? img.decode().catch(() => {}) : Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      img.removeEventListener("load", onLoad);
+      img.removeEventListener("error", onError);
+    };
+    const onLoad = () => {
+      cleanup();
+      if (typeof img.decode === "function") img.decode().catch(() => {}).finally(resolve);
+      else resolve();
+    };
+    const onError = () => {
+      cleanup();
+      reject(new Error("插图加载失败"));
+    };
+    img.addEventListener("load", onLoad, {once:true});
+    img.addEventListener("error", onError, {once:true});
+  });
+}
+
+async function fetchCleanImage(src) {
+  const response = await fetch(src, {credentials:"same-origin"});
+  if (!response.ok) throw new Error("插图拉取失败");
+  const blob = await response.blob();
+  const tempUrl = URL.createObjectURL(blob);
+  try {
+    const cleanImg = new Image();
+    cleanImg.src = tempUrl;
+    await waitForImage(cleanImg);
+    return {image:cleanImg, revoke:() => URL.revokeObjectURL(tempUrl)};
+  } catch (error) {
+    URL.revokeObjectURL(tempUrl);
+    throw error;
+  }
+}
+
+function roundedRectPath(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function drawTrackedText(ctx, text, x, y, tracking) {
+  if (!tracking) {
+    ctx.fillText(text, x, y);
+    return;
+  }
+  let cursor = x;
+  for (const ch of Array.from(text)) {
+    ctx.fillText(ch, cursor, y);
+    cursor += ctx.measureText(ch).width + tracking;
+  }
+}
+
+function wrapText(ctx, text, maxWidth) {
+  const tokens = text.match(/[A-Za-z0-9_.-]+|\s+|./g) || [];
+  const lines = [];
+  let line = "";
+  const noLeadPunct = /^[，。！？、；：）》】」』,.!?;:)]$/;
+  for (const token of tokens) {
+    const candidate = line + token;
+    if (line && ctx.measureText(candidate).width > maxWidth) {
+      if (noLeadPunct.test(token)) {
+        lines.push(candidate);
+        line = "";
+      } else {
+        lines.push(line.trimEnd());
+        line = token.trimStart();
+      }
+    } else {
+      line = candidate;
+    }
+  }
+  if (line) lines.push(line.trimEnd());
+  return lines;
+}
+
+function drawCoverImage(ctx, img, x, y, w, h) {
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  const scale = Math.max(w / iw, h / ih);
+  const sw = w / scale;
+  const sh = h / scale;
+  const sx = (iw - sw) / 2;
+  const sy = (ih - sh) / 2;
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+}
+
+function dataUrlToBlob(dataUrl) {
+  const parts = dataUrl.split(",");
+  const mime = (parts[0].match(/:(.*?);/) || [])[1] || "image/png";
+  const binary = atob(parts[1]);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], {type:mime});
+}
+
+function renderPosterCanvas(type, values, drawImg) {
+  const scale = 2;
   const ink = "#152b46";
-  function box(x,y,w,h,fill) {
-    ctx.fillStyle = fill;
-    ctx.fillRect(x,y,w,h);
+  const muted = "#405a77";
+  const padL = 28;
+  const padT = 28;
+  const padR = 36;
+  const padB = 36;
+  const cardW = 620;
+  const borderW = 3;
+  const radius = 24;
+  const innerX = padL + borderW;
+  const innerW = cardW - borderW * 2;
+  const bodyPadX = 28;
+  const contentW = innerW - bodyPadX * 2;
+
+  // Measure wrapped text height first so canvas height fits every card cleanly.
+  const measureCtx = document.createElement("canvas").getContext("2d");
+  measureCtx.font = "800 28px "+fontStack;
+  const headlineLines = wrapText(measureCtx, type.line, contentW);
+  const headlineLineH = 38;
+  measureCtx.font = "400 16px "+fontStack;
+  const detailLines = wrapText(measureCtx, type.detail, contentW);
+  const detailLineH = 26.4;
+
+  const headH = 186;
+  const artH = innerW;
+  const bodyTopPad = 23;
+  const headlineH = headlineLines.length * headlineLineH;
+  const afterHeadlineGap = 11;
+  const detailTopPad = 12;
+  const detailH = detailLines.length * detailLineH;
+  const afterDetailGap = 18;
+  const meterRowH = 20;
+  const meterGap = 8;
+  const metersH = labels.length * meterRowH + (labels.length - 1) * meterGap;
+  const bodyBottomPad = 27;
+  const bodyH = Math.ceil(bodyTopPad + headlineH + afterHeadlineGap + detailTopPad + detailH + afterDetailGap + metersH + bodyBottomPad);
+
+  const cardH = borderW + headH + borderW + artH + borderW + bodyH + borderW;
+  const totalW = padL + cardW + padR;
+  const totalH = padT + cardH + padB;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = totalW * scale;
+  canvas.height = totalH * scale;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+  ctx.textBaseline = "top";
+
+  // 1. Page ice-blue background + subtle dot grid (matching body CSS)
+  ctx.fillStyle = "#dceafb";
+  ctx.fillRect(0, 0, totalW, totalH);
+  ctx.fillStyle = "rgba(33, 78, 129, 0.114)";
+  for (let y = 10; y < totalH; y += 20) {
+    for (let x = 10; x < totalW; x += 20) {
+      ctx.beginPath();
+      ctx.arc(x, y, 1.15, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
-  function write(value,x,y,size,bold=true,color=ink) {
-    ctx.font = (bold ? "bold " : "")+size+'px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';
-    ctx.fillStyle = color;
-    ctx.fillText(value,x,y);
-  }
-  box(0,0,1000,1410,"#dceafb");
-  box(40,40,932,1328,ink);
-  box(34,32,932,1328,ink);
-  box(39,37,922,217,type.tint);
-  write("职场兵种鉴定所 · 你的职场兵种",74,89,25);
-  write(type.name,74,176,74);
-  write(type.tags.join("  ·  "),76,226,25,false);
-  ctx.drawImage(image,39,259,922,922);
-  if (type.bubble) {
-    ctx.beginPath();
-    ctx.ellipse(766,430,144,106,0,0,2*Math.PI);
-    ctx.fillStyle = "#fff";
-    ctx.strokeStyle = "#171717";
-    ctx.lineWidth = 6;
+
+  // 2. Hard offset drop shadow (box-shadow: 8px 8px #152b46)
+  roundedRectPath(ctx, padL + 8, padT + 8, cardW, cardH, radius);
+  ctx.fillStyle = ink;
+  ctx.fill();
+
+  // 3. Clipped .frame.result interior
+  ctx.save();
+  roundedRectPath(ctx, padL, padT, cardW, cardH, radius);
+  ctx.clip();
+
+  const innerY = padT + borderW;
+  const contentX = innerX + bodyPadX;
+
+  // 3a. .resulthead
+  ctx.fillStyle = type.tint;
+  ctx.fillRect(innerX, innerY, innerW, headH);
+
+  ctx.font = "800 14px "+fontStack;
+  ctx.fillStyle = "#274a70";
+  drawTrackedText(ctx, "你的职场兵种", contentX, innerY + 23, 1.8);
+
+  ctx.font = "900 66px "+fontStack;
+  ctx.fillStyle = ink;
+  drawTrackedText(ctx, type.name, contentX, innerY + 48, -2.5);
+
+  // Pill tags
+  ctx.font = "700 14px "+fontStack;
+  let tagX = contentX;
+  const tagY = innerY + 135;
+  const tagH = 28;
+  for (const tag of type.tags) {
+    const textW = ctx.measureText(tag).width;
+    const tagW = textW + 22;
+    roundedRectPath(ctx, tagX, tagY, tagW, tagH, 14);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.26)";
     ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(21, 43, 70, 0.6)";
     ctx.stroke();
-    ctx.textAlign = "center";
-    type.bubble.forEach((line,index) => write(line,766,422+index*54,47));
-    ctx.textAlign = "start";
+    ctx.fillStyle = ink;
+    ctx.textBaseline = "middle";
+    ctx.fillText(tag, tagX + 11, tagY + tagH / 2 + 0.5);
+    ctx.textBaseline = "top";
+    tagX += tagW + 8;
   }
-  box(39,1186,922,169,"#fffdf6");
-  write(type.line,74,1245,38);
-  write(labels.map((label,index) => label+" "+values[index]+"%").join("   ·   "),76,1302,26,false);
-  return new Promise((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG 编码失败")), "image/png"));
+
+  // Divider between header and art
+  const div1Y = innerY + headH;
+  ctx.fillStyle = ink;
+  ctx.fillRect(innerX, div1Y, innerW, borderW);
+
+  // 3b. .art
+  const artY = div1Y + borderW;
+  ctx.fillStyle = "#a1c6ef";
+  ctx.fillRect(innerX, artY, innerW, artH);
+  drawCoverImage(ctx, drawImg, innerX, artY, innerW, artH);
+
+  if (type.bubble) {
+    const bw = innerW * 0.36;
+    const bh = 152;
+    const cx = innerX + innerW * (1 - 0.05) - bw / 2;
+    const cy = artY + artH * 0.07 + bh / 2;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, bw / 2, bh / 2, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#171717";
+    ctx.stroke();
+    ctx.font = "900 30px "+fontStack;
+    ctx.fillStyle = "#111";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const lineStep = 36;
+    const startY = cy - ((type.bubble.length - 1) * lineStep) / 2;
+    type.bubble.forEach((line, index) => ctx.fillText(line, cx, startY + index * lineStep));
+    ctx.textAlign = "start";
+    ctx.textBaseline = "top";
+  }
+
+  // Divider between art and body
+  const div2Y = artY + artH;
+  ctx.fillStyle = ink;
+  ctx.fillRect(innerX, div2Y, innerW, borderW);
+
+  // 3c. .resultbody
+  const bodyY = div2Y + borderW;
+  ctx.fillStyle = "#fffdf6";
+  ctx.fillRect(innerX, bodyY, innerW, bodyH);
+
+  let cursorY = bodyY + bodyTopPad;
+  ctx.font = "800 28px "+fontStack;
+  ctx.fillStyle = ink;
+  for (const line of headlineLines) {
+    ctx.fillText(line, contentX, cursorY);
+    cursorY += headlineLineH;
+  }
+
+  cursorY += afterHeadlineGap;
+  ctx.save();
+  ctx.beginPath();
+  ctx.setLineDash([4, 4]);
+  ctx.moveTo(contentX, cursorY + 0.5);
+  ctx.lineTo(contentX + contentW, cursorY + 0.5);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "#acb7c4";
+  ctx.stroke();
+  ctx.restore();
+
+  cursorY += detailTopPad;
+  ctx.font = "400 16px "+fontStack;
+  ctx.fillStyle = muted;
+  for (const line of detailLines) {
+    ctx.fillText(line, contentX, cursorY);
+    cursorY += detailLineH;
+  }
+
+  cursorY += afterDetailGap;
+  const labelColW = 72;
+  const pctColW = 48;
+  const colGap = 9;
+  const barX = contentX + labelColW + colGap;
+  const barW = contentW - labelColW - pctColW - colGap * 2;
+  const barH = 7;
+
+  ctx.font = "800 13px "+fontStack;
+  labels.forEach((label, index) => {
+    const rowY = cursorY + index * (meterRowH + meterGap);
+    const midY = rowY + meterRowH / 2;
+    const pct = Math.max(0, Math.min(100, values[index]));
+
+    ctx.fillStyle = ink;
+    ctx.textAlign = "start";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, contentX, midY);
+
+    const trackY = midY - barH / 2;
+    roundedRectPath(ctx, barX, trackY, barW, barH, barH / 2);
+    ctx.fillStyle = "#e1eaf5";
+    ctx.fill();
+
+    const fillW = (barW * pct) / 100;
+    if (fillW > 0) {
+      roundedRectPath(ctx, barX, trackY, Math.max(fillW, barH), barH, barH / 2);
+      ctx.fillStyle = "#2b5b8e";
+      ctx.fill();
+    }
+
+    ctx.fillStyle = ink;
+    ctx.textAlign = "right";
+    ctx.fillText(pct+"%", contentX + contentW, midY);
+  });
+  ctx.textAlign = "start";
+  ctx.textBaseline = "top";
+  ctx.restore();
+
+  // 4. Crisp outer rounded border (3px solid #152b46)
+  roundedRectPath(ctx, padL + borderW / 2, padT + borderW / 2, cardW - borderW, cardH - borderW, radius - borderW / 2);
+  ctx.lineWidth = borderW;
+  ctx.strokeStyle = ink;
+  ctx.stroke();
+
+  return canvas;
+}
+
+async function encodeCanvas(canvas, mimeType, quality) {
+  const dataUrl = canvas.toDataURL(mimeType, quality);
+  let blob = null;
+  if (typeof canvas.toBlob === "function") {
+    blob = await new Promise(resolve => {
+      try {
+        canvas.toBlob(result => resolve(result || null), mimeType, quality);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+  if (!blob) blob = dataUrlToBlob(dataUrl);
+  return {blob, dataUrl, mimeType};
+}
+
+async function exportCanvas(canvas, fileName) {
+  const maxBytes = 950 * 1024;
+  const qualities = [0.9, 0.84, 0.78, 0.72];
+  let encoded = null;
+  for (const quality of qualities) {
+    encoded = await encodeCanvas(canvas, "image/jpeg", quality);
+    if (encoded.blob.size <= maxBytes) break;
+  }
+  let objectUrl = "";
+  try {
+    objectUrl = URL.createObjectURL(encoded.blob);
+  } catch {
+    objectUrl = "";
+  }
+  return {blob:encoded.blob, dataUrl:encoded.dataUrl, objectUrl, fileName, mimeType:encoded.mimeType};
+}
+
+async function makePoster(type, values, image, imageSrc, fileName) {
+  await waitForImage(image);
+  try {
+    const canvas = renderPosterCanvas(type, values, image);
+    return await exportCanvas(canvas, fileName);
+  } catch (error) {
+    // Retry once via same-origin fetch -> blob URL if the DOM <img> tainted the canvas (e.g. proxy redirect).
+    if (location.protocol !== "file:") {
+      const fetched = await fetchCleanImage(imageSrc);
+      try {
+        const retryCanvas = renderPosterCanvas(type, values, fetched.image);
+        return await exportCanvas(retryCanvas, fileName);
+      } finally {
+        fetched.revoke();
+      }
+    }
+    throw error;
+  }
 }
 
 showHome();
