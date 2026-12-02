@@ -26,7 +26,7 @@ jobs:
       - name: Prepare static website
         run: |
           mkdir -p _site
-          cp index.html quiz.js hero.jpg land.jpg navy.jpg marine.jpg island.jpg _site/
+          cp index.html quiz.js favicon.svg hero.jpg land.jpg navy.jpg marine.jpg island.jpg _site/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

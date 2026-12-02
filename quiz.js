@@ -385,6 +385,52 @@ function score(picks) {
 
 const labels = ["深耕存量","探索新业务"];
 const fontStack = '"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+// ISO/IEC 18004 Version 3-M (29x29) QR code for https://andpan.github.io/workstyle-quiz/
+const quizQrMatrix = [
+  "11111110100101000010001111111",
+  "10000010011000101000001000001",
+  "10111010110011011100001011101",
+  "10111010011011101111001011101",
+  "10111010011000100010101011101",
+  "10000010100000001110001000001",
+  "11111110101010101010101111111",
+  "00000000010000101011000000000",
+  "10100011000100001011100100101",
+  "10011101100001110101101100011",
+  "00000110111000110001011111101",
+  "11001101011010001010110001000",
+  "01001011010000111001001000001",
+  "01101000000001011011101100011",
+  "10010010100110011001100110001",
+  "10110100101010101010001100000",
+  "10000111010001101000111100001",
+  "01001001101000011101101100111",
+  "11101010100011110001100101001",
+  "00100100110010000010101110000",
+  "11110010100101100001111111010",
+  "00000000111001011011100011101",
+  "11111110100000011010101010001",
+  "10000010010001001001100010000",
+  "10111010011001010001111111010",
+  "10111010001100011101010011101",
+  "10111010110110010011010010011",
+  "10000010001000010010110101000",
+  "11111110100000010000100111001"
+];
+
+function buildQrSvg() {
+  const size = quizQrMatrix.length;
+  const pad = 1;
+  const viewSize = size + pad * 2;
+  let path = "";
+  for (let row = 0; row < size; row++) {
+    const line = quizQrMatrix[row];
+    for (let col = 0; col < size; col++) {
+      if (line[col] === "1") path += "M"+(col + pad)+","+(row + pad)+"h1v1h-1z";
+    }
+  }
+  return '<svg class="qr-svg" viewBox="0 0 '+viewSize+' '+viewSize+'" role="img" aria-label="扫码打开职场兵种鉴定所"><rect width="'+viewSize+'" height="'+viewSize+'" fill="#fff"/><path d="'+path+'" fill="#152b46"/></svg>';
+}
 
 function isInAppWebView() {
   return /MicroMessenger|wxwork|QQ\/|DingTalk|AlipayClient|Weibo|Lark|Feishu|ByteLocale|Toutiao/i.test(navigator.userAgent);
@@ -448,7 +494,7 @@ function showResult() {
   const fileName = "职场兵种鉴定-"+type.name+".jpg";
   const metrics = labels.map((label, index) => '<div class="meter"><span>'+label+'</span><div class="bar" aria-hidden="true"><i style="width:'+values[index]+'%"></i></div><span>'+values[index]+'%</span></div>').join("");
   const bubble = type.bubble ? '<div class="bubble">'+type.bubble.join("<br>")+'</div>' : "";
-  app.innerHTML = '<article class="frame result" style="--tint:'+type.tint+'"><div class="resulthead"><p class="kicker">你的职场兵种</p><h2 tabindex="-1">'+type.name+'</h2><div class="tags">'+type.tags.map(tag => '<span class="tag">'+tag+'</span>').join("")+'</div></div><div class="art"><img id="result-art" src="'+key+'.jpg" alt="'+type.alt+'">'+bubble+'</div><div class="resultbody"><h3>'+type.line+'</h3><p>'+type.detail+'</p><div class="meters">'+metrics+'</div></div></article><div class="result-actions"><button type="button" class="button" id="download">保存结果图片</button><button type="button" class="button secondary" id="restart">重新测试</button></div><p class="status" id="status" role="status"></p>';
+  app.innerHTML = '<article class="frame result" style="--tint:'+type.tint+'"><div class="resulthead"><div class="resulthead-main"><p class="kicker">你的职场兵种</p><h2 tabindex="-1">'+type.name+'</h2><div class="tags">'+type.tags.map(tag => '<span class="tag">'+tag+'</span>').join("")+'</div></div><div class="qr-badge">'+buildQrSvg()+'<span class="qr-caption">扫码测测</span></div></div><div class="art"><img id="result-art" src="'+key+'.jpg" alt="'+type.alt+'">'+bubble+'</div><div class="resultbody"><h3>'+type.line+'</h3><p>'+type.detail+'</p><div class="meters">'+metrics+'</div></div></article><div class="result-actions"><button type="button" class="button" id="download">保存结果图片</button><button type="button" class="button secondary" id="restart">重新测试</button></div><p class="status" id="status" role="status"></p>';
   document.querySelector("#restart").onclick = start;
   const download = document.querySelector("#download");
   const image = document.querySelector("#result-art");
@@ -742,6 +788,46 @@ function renderPosterCanvas(type, values, drawImg) {
     ctx.textBaseline = "top";
     tagX += tagW + 8;
   }
+
+  // Top-right QR badge inside .resulthead
+  const qrCount = quizQrMatrix.length;
+  const qrCell = 3.5; // 7px per module at 2x scale
+  const qrSize = qrCount * qrCell;
+  const badgeW = 122;
+  const badgeH = 140;
+  const badgeX = contentX + contentW - badgeW;
+  const badgeY = innerY + 22;
+
+  roundedRectPath(ctx, badgeX + 3, badgeY + 4, badgeW, badgeH, 12);
+  ctx.fillStyle = ink;
+  ctx.fill();
+
+  roundedRectPath(ctx, badgeX, badgeY, badgeW, badgeH, 12);
+  ctx.fillStyle = "#fff";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = ink;
+  ctx.stroke();
+
+  const qrStartX = badgeX + (badgeW - qrSize) / 2;
+  const qrStartY = badgeY + 9.5;
+  ctx.fillStyle = ink;
+  for (let row = 0; row < qrCount; row++) {
+    const line = quizQrMatrix[row];
+    for (let col = 0; col < qrCount; col++) {
+      if (line[col] === "1") {
+        ctx.fillRect(qrStartX + col * qrCell, qrStartY + row * qrCell, qrCell, qrCell);
+      }
+    }
+  }
+
+  ctx.font = "800 12px "+fontStack;
+  ctx.fillStyle = ink;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("扫码测测", badgeX + badgeW / 2, badgeY + badgeH - 13.5);
+  ctx.textAlign = "start";
+  ctx.textBaseline = "top";
 
   // Divider between header and art
   const div1Y = innerY + headH;
